@@ -19,6 +19,9 @@ uv run mypy
 uv run pytest
 ```
 
+Optionally, install the [pre-commit](https://pre-commit.com) hooks (`pre-commit install`). They run ruff through
+`uv run`, so `uv` must be on your `PATH`; the ruff version comes from `uv.lock`.
+
 New code needs at least 90 % test coverage, with positive and negative tests.
 
 ## Design principles

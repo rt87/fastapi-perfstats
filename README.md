@@ -191,6 +191,30 @@ that run afterwards are not counted, while a streaming response is measured incl
 - Disconnect messages arriving after completion change nothing.
 - With `track_sizes`, request and response body bytes are summed from the ASGI messages.
 
+### Manual recording
+
+`collector.record(key, duration_ms, status)` records one call yourself, for work the middleware does not see, such as
+handling a single WebSocket message. The key should follow the `METHOD route` form so the page can split it; it counts
+towards `max_routes` like any other key.
+
+```python
+import time
+
+from fastapi import WebSocket
+
+
+@app.websocket("/ws/chat")
+async def chat(ws: WebSocket) -> None:
+    await ws.accept()
+    while True:
+        msg = await ws.receive_text()
+        start = time.perf_counter()
+        await ws.send_text(msg.upper())  # handle one message
+        collector.record("WS /ws/chat", (time.perf_counter() - start) * 1000, 200)
+```
+
+`collector.record_call(CallRecord(...))` takes a full record (timestamp and the optional slow-call fields).
+
 ### Lifecycle
 
 `StatsMiddleware` handles the ASGI lifespan: when the app reports `lifespan.shutdown.complete` or
@@ -410,6 +434,9 @@ fastapi-perfstats exists to find slow endpoints, and for those the overhead is n
   `exclude_paths`; otherwise the stats requests themselves are counted.
 - Unmatched paths (404s) share one `<unmatched>` key per method by default (`unmatched`); `max_routes` still caps the
   number of distinct keys, the rest go to `other`.
+- WebSocket connections are passed through unmeasured: they have no request/response pairing, so there is no
+  per-request latency. Time individual messages yourself with `collector.record()` (see
+  [Manual recording](#manual-recording)).
 
 ## Development
 
